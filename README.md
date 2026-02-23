@@ -162,4 +162,17 @@ MIT License - see [LICENSE](./LICENSE) file for details.
 
 ---
 
-**🚀 Ready to get started? Run `make setup && make dev-simple`**
+## 📚 Documentation
+
+- **[DOCKER_GUIDE.md](DOCKER_GUIDE.md)** - Complete Docker setup and usage guide
+- **[PROJECT_GUIDE.md](PROJECT_GUIDE.md)** - Architecture and code flow explained
+- **[CONFIGURATION_CHECKLIST.md](CONFIGURATION_CHECKLIST.md)** - Configuration guide
+- **[CHAT_HISTORY_GUIDE.md](CHAT_HISTORY_GUIDE.md)** - Chat history implementation
+
+---
+
+**🚀 Ready to get started?**
+
+**With Docker**: `docker-compose up -d && ./setup-docker.sh`
+
+**Without Docker**: `make setup && make dev-simple`

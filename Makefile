@@ -8,6 +8,14 @@ help:
 	@echo "Policy Chatbot - Development Commands"
 	@echo "====================================="
 	@echo ""
+	@echo "🐳 Docker Commands (Recommended):"
+	@echo "  docker-up       - Start all services with Docker"
+	@echo "  docker-down     - Stop Docker services"
+	@echo "  docker-logs     - View Docker logs"
+	@echo "  docker-shell    - Access Django shell in Docker"
+	@echo "  docker-test     - Test Docker setup"
+	@echo "  docker-clean    - Stop and remove all containers + volumes"
+	@echo ""
 	@echo "Setup Commands:"
 	@echo "  local-setup     - Create DB, run migrations, create superuser, load sample data (ONE COMMAND)"
 	@echo "  install-deps    - Install Python dependencies for local development"
@@ -340,3 +348,69 @@ setup-sample-data:
 # Generate embeddings for existing document chunks (alias for setup-sample-data)
 generate-embeddings: setup-sample-data
 
+# ===========================================================================
+# Docker Commands
+# ===========================================================================
+
+.PHONY: docker-up docker-down docker-logs docker-shell docker-test docker-clean docker-setup docker-restart docker-ps docker-build
+
+docker-up:
+	@echo "🐳 Starting Docker services..."
+	docker-compose up -d
+	@echo "✅ Services started! Run 'make docker-setup' for first-time setup"
+
+docker-down:
+	@echo "🛑 Stopping Docker services..."
+	docker-compose down
+	@echo "✅ Services stopped"
+
+docker-logs:
+	@echo "📋 Docker service logs (Ctrl+C to exit)..."
+	docker-compose logs -f
+
+docker-shell:
+	@echo "🐚 Opening Django shell in Docker..."
+	docker-compose exec web python manage.py shell
+
+docker-test:
+	@echo "🧪 Testing Docker setup..."
+	@./test-docker.sh || echo "⚠️  Run 'make docker-setup' first"
+
+docker-clean:
+	@echo "🗑️  Removing all Docker containers and volumes..."
+	@echo "⚠️  WARNING: This will delete all data!"
+	@read -p "Are you sure? (y/N) " -n 1 -r; \
+	echo; \
+	if [[ $$REPLY =~ ^[Yy]$$ ]]; then \
+		docker-compose down -v; \
+		echo "✅ Cleaned up!"; \
+	else \
+		echo "❌ Cancelled."; \
+	fi
+
+docker-setup:
+	@echo "⚙️  Running Docker setup script..."
+	@./setup-docker.sh
+
+docker-restart:
+	@echo "🔄 Restarting Docker services..."
+	docker-compose restart
+	@echo "✅ Services restarted"
+
+docker-ps:
+	@echo "📊 Docker service status:"
+	@docker-compose ps
+
+docker-build:
+	@echo "🔨 Rebuilding Docker images..."
+	docker-compose build --no-cache
+	@echo "✅ Images rebuilt. Run 'make docker-up' to start"
+
+docker-dev:
+	@echo "🚀 Starting Docker in development mode (hot reload)..."
+	docker-compose -f docker-compose.dev.yml up
+
+docker-prod:
+	@echo "🚀 Starting Docker in production mode..."
+	docker-compose -f docker-compose.prod.yml up -d
+	@echo "✅ Production services started"

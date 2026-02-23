@@ -1,0 +1,145 @@
+version: '3.9'
+
+services:
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    container_name: policy-chatbot-postgres
+    environment:
+      POSTGRES_DB: chatbot_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chatbot-network
+
+  # Redis for Celery (optional, but recommended)
+  redis:
+    image: redis:7-alpine
+    container_name: policy-chatbot-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chatbot-network
+
+  # Django application
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: policy-chatbot-web
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      # Django settings
+      DJANGO_SETTINGS_MODULE: config.settings.docker
+      DEBUG: "True"
+      ALLOWED_HOSTS: "*"
+
+      # Database
+      DB_NAME: chatbot_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+
+      # Redis (for Celery and cache)
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+
+      # Embedding Provider (HuggingFace - no external server needed)
+      EMBEDDING_PROVIDER: huggingface
+      EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      EMBEDDING_DIMENSIONS: 384
+
+      # Chat History
+      CHATBOT_ENABLE_CHAT_HISTORY: "true"
+      CHATBOT_MAX_CONTEXT_CHARS: 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - chatbot-network
+    restart: unless-stopped
+
+  # Celery worker for async document processing
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: policy-chatbot-celery
+    entrypoint: [ "/bin/bash", "-c" ]
+    command: >
+      "while ! nc -z ${DB_HOST:-postgres} 5432; do sleep 1; done &&
+       while ! nc -z ${REDIS_HOST:-redis} 6379; do sleep 1; done &&
+       exec /opt/venv/bin/celery -A config worker -l info --concurrency=2"
+    environment:
+      # Django settings
+      DJANGO_SETTINGS_MODULE: config.settings.docker
+
+      # Database
+      DB_NAME: chatbot_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+
+      # Redis
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+
+      # Embedding Provider
+      EMBEDDING_PROVIDER: huggingface
+      EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      EMBEDDING_DIMENSIONS: 384
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - chatbot-network
+    restart: unless-stopped
+
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  media_data:
+    driver: local
+  static_data:
+    driver: local
+
+networks:
+  chatbot-network:
+    driver: bridge
+

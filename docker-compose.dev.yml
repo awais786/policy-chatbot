@@ -1,0 +1,79 @@
+# Development docker-compose with hot reload and debugging
+version: '3.9'
+
+services:
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    container_name: policy-chatbot-postgres-dev
+    environment:
+      POSTGRES_DB: chatbot_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - chatbot-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: policy-chatbot-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - chatbot-network
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: policy-chatbot-ollama-dev
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_dev_data:/root/.ollama
+    networks:
+      - chatbot-network
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: policy-chatbot-web-dev
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DEBUG: "True"
+      DB_HOST: postgres
+      REDIS_URL: redis://redis:6379/0
+      EMBEDDING_PROVIDER: huggingface
+      EMBEDDING_DIMENSIONS: 384
+      CHATBOT_LLM_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://ollama:11434
+      # Synchronous Celery for development
+      CELERY_TASK_ALWAYS_EAGER: "True"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app  # Hot reload - code changes reflected immediately
+      - media_dev_data:/app/media
+    depends_on:
+      - postgres
+      - redis
+      - ollama
+    networks:
+      - chatbot-network
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_dev_data:
+  redis_dev_data:
+  ollama_dev_data:
+  media_dev_data:
+
+networks:
+  chatbot-network:
+    driver: bridge
+
