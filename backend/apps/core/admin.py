@@ -18,10 +18,10 @@ class WebsiteInline(admin.TabularInline):
 class OrganizationAdmin(admin.ModelAdmin):
     """Admin interface for Organization model."""
 
-    list_display = ("name", "slug", "is_active", "created_at", "updated_at")
+    list_display = ("name", "slug", "client_id", "is_active", "created_at", "updated_at")
     list_filter = ("is_active", "created_at")
-    search_fields = ("name", "slug")
-    readonly_fields = ("id", "api_key_hash", "created_at", "updated_at")
+    search_fields = ("name", "slug", "client_id")
+    readonly_fields = ("id", "client_id", "api_key_hash", "created_at", "updated_at")
     prepopulated_fields = {"slug": ("name",)}
 
     inlines = [WebsiteInline]
@@ -37,6 +37,14 @@ class OrganizationAdmin(admin.ModelAdmin):
             "API Authentication",
             {
                 "fields": ("api_key", "api_key_hash"),
+            },
+        ),
+        (
+            "Widget (Public)",
+            {
+                "fields": ("client_id",),
+                "description": "The client_id is safe to expose in frontend code. "
+                               "It is auto-generated on first save.",
             },
         ),
         (

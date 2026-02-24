@@ -30,6 +30,13 @@ class Organization(TimeStampedModel):
     slug = models.SlugField(unique=True, max_length=255)
     api_key = models.CharField(max_length=100, unique=True, db_index=True)
     api_key_hash = models.CharField(max_length=64, editable=False)
+    client_id = models.CharField(
+        max_length=100,
+        unique=True,
+        db_index=True,
+        blank=True,
+        help_text="Public identifier for the embeddable widget. Safe to expose in frontend code.",
+    )
     is_active = models.BooleanField(default=True)
     settings = models.JSONField(
         default=dict,
@@ -45,15 +52,18 @@ class Organization(TimeStampedModel):
         indexes = [
             models.Index(fields=["api_key"], name="idx_org_api_key"),
             models.Index(fields=["slug"], name="idx_org_slug"),
+            models.Index(fields=["client_id"], name="idx_org_client_id"),
         ]
 
     def __str__(self):
         return self.name
 
     def save(self, *args, **kwargs):
-        """Ensure api_key_hash is kept in sync with api_key."""
+        """Ensure api_key_hash is kept in sync and client_id is populated."""
         if self.api_key:
             self.api_key_hash = hashlib.sha256(self.api_key.encode()).hexdigest()
+        if not self.client_id:
+            self.client_id = f"cl_{secrets.token_urlsafe(24)}"
         super().save(*args, **kwargs)
 
     def regenerate_api_key(self):
