@@ -88,13 +88,9 @@ def process_document(self, document_id: str) -> dict:
         # --- Step 2: Chunk text using enhanced pipeline ---
         logger.info("Step 2/3: Enhanced text chunking (%d chars)", len(full_text))
 
-        # Use enhanced chunking with preprocessing, section detection, and spaCy
-        chunks = chunk_text(
-            full_text,
-            chunk_size=1000,  # Default chunk size
-            chunk_overlap=200,
-            preserve_sentences=True
-        )
+        # chunk_size / chunk_overlap not specified here so the chunker uses
+        # its per-DocType defaults (or settings.CHUNK_SIZE if set).
+        chunks = chunk_text(full_text, preserve_sentences=True)
 
         if not chunks:
             raise PDFExtractionError("Enhanced text chunking produced no chunks.")

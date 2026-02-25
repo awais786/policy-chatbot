@@ -130,6 +130,7 @@ def _assess_text_quality(text: str, page_count: int = 1) -> float:
 
 def preprocess_extracted_text(text: str) -> str:
     """Normalize raw PDF text (whitespace, quotes, bullets, null bytes)."""
+
     if not text:
         return ""
 
@@ -289,9 +290,9 @@ def _extract_with_pymupdf(pdf_bytes: bytes) -> ExtractionResult:
 def _extract_with_pypdf2(pdf_bytes: bytes) -> ExtractionResult:
     reader = PdfReader(io.BytesIO(pdf_bytes))
     page_texts = [
-        preprocess_extracted_text(p.extract_text() or "") for p in reader.pages
+        p.extract_text()  for p in reader.pages
     ]
-    page_texts = _remove_headers_footers(page_texts)
+    page_texts = page_texts
     text = "\n\n".join(pt for pt in page_texts if pt.strip()).strip()
     meta = reader.metadata or {}
 

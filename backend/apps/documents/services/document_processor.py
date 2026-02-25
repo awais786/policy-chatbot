@@ -151,9 +151,9 @@ class DocumentProcessor:
         try:
             chunks = chunk_text(
                 text,
-                chunk_size=chunk_size,
-                chunk_overlap=chunk_overlap,
-                preserve_sentences=True
+                chunk_size=chunk_size or None,
+                chunk_overlap=chunk_overlap or None,
+                preserve_sentences=True,
             )
             self.logger.info(f"Created {len(chunks)} text chunks")
             return chunks
@@ -209,11 +209,19 @@ class DocumentProcessor:
             # to all chunks — the title is the clearest identifier (e.g. "Fatima Imran CV")
             header_context = self.document.title.strip() if self.document.title else ""
 
+            # Persist the detected document type so it is queryable at the
+            # document level (not just buried inside each chunk's metadata).
+            detected_doc_type = (
+                chunk_objects[0].metadata.get("doc_type", "general_prose")
+                if chunk_objects else "general_prose"
+            )
+
             # Update document
             self.document.text_content = extraction_result['text']
             meta = dict(self.document.metadata or {})
             meta.update(extraction_result.get('metadata', {}))
             meta['header_context'] = header_context
+            meta['doc_type'] = detected_doc_type
             self.document.metadata = meta
             self.document.status = Document.Status.COMPLETED
             self.document.error_message = ""
@@ -227,7 +235,8 @@ class DocumentProcessor:
                 'chunks_created': len(chunk_objects),
                 'embeddings_generated': len([e for e in embeddings if e is not None]),
                 'text_length': len(extraction_result['text']),
-                'processing_time': None  # Could add timing if needed
+                'doc_type': detected_doc_type,
+                'processing_time': None,
             }
 
 
