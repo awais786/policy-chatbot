@@ -1,27 +1,28 @@
 # Policy Chatbot - Django Backend Dockerfile
 # Multi-stage build for optimized image size
 
-FROM python:3.12-slim as builder
+FROM python:3.12-slim AS builder
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
-    postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
+# Copy only requirements first for better layer caching.
+# This layer is re-used as long as base.txt doesn't change.
 COPY backend/requirements/base.txt /tmp/requirements.txt
 RUN pip install --upgrade pip && \
-    pip install --no-cache-dir -r /tmp/requirements.txt && \
-    pip install --no-cache-dir --force-reinstall --no-binary :all: "psycopg2>=2.9"
+    pip install -r /tmp/requirements.txt && \
+    pip install --force-reinstall --no-binary :all: "psycopg2>=2.9"
 
+# ---- runtime stage ----
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -47,6 +48,10 @@ WORKDIR /app
 COPY --chown=appuser:appuser docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
+# Copy static files first and collect them — separate layer so code-only
+# changes don't re-trigger collectstatic.
+COPY --chown=appuser:appuser backend/static/ /app/static/
+
 COPY --chown=appuser:appuser backend/ /app/
 
 USER appuser
@@ -60,5 +65,3 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
 
 ENTRYPOINT ["/docker-entrypoint.sh"]
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
-
-
