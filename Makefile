@@ -373,8 +373,9 @@ docker-shell:
 	docker-compose exec web python manage.py shell
 
 docker-test:
-	@echo "🧪 Testing Docker setup..."
-	@./test-docker.sh || echo "⚠️  Run 'make docker-setup' first"
+	@echo "🧪 Docker test command is not implemented in this branch."
+	@echo "   Please run 'make docker-setup' and use other test targets (e.g. 'make test-system')."
+	@false
 
 docker-clean:
 	@echo "🗑️  Removing all Docker containers and volumes..."

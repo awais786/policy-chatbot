@@ -20,7 +20,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY backend/requirements/base.txt /tmp/requirements.txt
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r /tmp/requirements.txt && \
-    pip install --no-cache-dir --force-reinstall --no-binary :all: psycopg2>=2.9
+    pip install --no-cache-dir --force-reinstall --no-binary :all: "psycopg2>=2.9"
 
 FROM python:3.12-slim
 

@@ -29,16 +29,28 @@ PGPASSWORD=${DB_PASSWORD:-postgres} psql -h ${DB_HOST:-postgres} -U ${DB_USER:-p
 echo "🔄 Running database migrations..."
 python manage.py migrate --noinput
 
-# Create superuser if it doesn't exist (for first-time setup)
-python manage.py shell << EOF
+# Create superuser if it doesn't exist (for first-time setup), gated by env flag
+if [ "${DJANGO_SUPERUSER_CREATE}" = "true" ]; then
+    echo "🔑 Ensuring Django superuser exists (DJANGO_SUPERUSER_CREATE=true)..."
+    python manage.py shell << EOF
+import os
 from django.contrib.auth import get_user_model
-User = get_user_model()
-if not User.objects.filter(username='admin').exists():
-    User.objects.create_superuser('admin', 'admin@example.com', 'admin123')
-    print('✅ Superuser created: admin/admin123')
+username = os.environ.get("DJANGO_SUPERUSER_USERNAME")
+email = os.environ.get("DJANGO_SUPERUSER_EMAIL")
+password = os.environ.get("DJANGO_SUPERUSER_PASSWORD")
+if not username or not email or not password:
+    print("⚠️  DJANGO_SUPERUSER_USERNAME, DJANGO_SUPERUSER_EMAIL, and DJANGO_SUPERUSER_PASSWORD must be set to create a superuser. Skipping superuser creation.")
 else:
-    print('ℹ️  Superuser already exists')
+    User = get_user_model()
+    if not User.objects.filter(username=username).exists():
+        User.objects.create_superuser(username=username, email=email, password=password)
+        print(f"✅ Superuser created: {username}")
+    else:
+        print(f"ℹ️  Superuser already exists: {username}")
 EOF
+else
+    echo "ℹ️  Skipping Django superuser creation (DJANGO_SUPERUSER_CREATE is not 'true')."
+fi
 
 ## Collect static files
 #echo "📦 Collecting static files..."

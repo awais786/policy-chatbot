@@ -82,7 +82,7 @@ def validate_domain(request, organization: Organization) -> Optional[str]:
         )
 
     is_allowed = Website.objects.filter(
-        organization__name=organization,
+        organization=organization,
         domain__iexact=domain,
         is_active=True,
     ).exists()

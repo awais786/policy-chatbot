@@ -136,13 +136,15 @@ def widget_chat(request):
     django_request = request._request  # noqa: SLF001
     django_request.organization = organization
 
-    # Inject organization_id into the request body so _get_organization_id()
-    # resolves it from data (its first check).  We write the JSON body
-    # directly to the raw request so DRF re-parses it correctly.
-    body = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
-    body["organization_id"] = str(organization.id)
-    body.setdefault("session_id", serializer.validated_data.get("session_id", ""))
-    body.setdefault("include_sources", True)
+    # Build the forwarded payload from validated_data (which has had HTML
+    # stripped / normalised by the serializer) instead of raw request.data.
+    validated = serializer.validated_data
+    body = {
+        "message": validated["message"],
+        "organization_id": str(organization.id),
+        "session_id": validated.get("session_id", ""),
+        "include_sources": validated.get("include_sources", True),
+    }
     django_request._body = json.dumps(body).encode("utf-8")  # noqa: SLF001
     django_request.content_type = "application/json"
 
