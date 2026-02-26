@@ -9,18 +9,70 @@
         h1 { margin-bottom: 0.25rem; }
         p.subtitle { color: #666; margin-top: 0; }
         code { background: #f4f4f5; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+        pre { background: #f4f4f5; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+        .step { margin: 1.5rem 0; }
+        .step h3 { margin-bottom: .5rem; color: #c0392b; }
     </style>
 </head>
 <body>
     <h1>Policy Chatbot Widget Demo</h1>
-    <p class="subtitle">The embeddable chat widget will render in the bottom-right corner of this page.</p>
+    <p class="subtitle">The embeddable chat widget renders in the bottom-right corner of this page.</p>
 
-    <p>Include the widget on any page with:</p>
-    <pre><code>&lt;script
-    src="https://cdn.example.com/widget-v1.js"
-    data-api-key="pk_YOUR_API_KEY"
-    data-theme="light"&gt;&lt;/script&gt;</code></pre>
+    <div class="step">
+        <h3>Step 1 — Add a single script tag to your website</h3>
+        <pre><code>&lt;script
+  src="{% load static %}{% static 'widget/chat-widget.js' %}"
+  data-client-id="YOUR_CLIENT_ID_HERE"
+  data-position="bottom-right"
+  data-theme="light"&gt;
+&lt;/script&gt;</code></pre>
+    </div>
 
-    <!-- Widget script placeholder (will be wired up in a later todo) -->
+    <div class="step">
+        <h3>Step 2 — Register your domain</h3>
+        <p>Go to the admin panel and add your website domain to your organization.
+           The widget validates that the embedding domain is authorized.</p>
+    </div>
+
+    <div class="step">
+        <h3>Security</h3>
+        <p>The <code>client_id</code> is a <strong>public, non-secret identifier</strong> — safe to
+           embed in frontend code.  It is NOT the secret <code>api_key</code>.</p>
+        <p>On init, the server validates the client_id + your domain and returns a
+           short-lived session token (24 h). All subsequent chat requests use only the
+           token via the <code>X-Widget-Token</code> header.</p>
+    </div>
+
+    <div class="step">
+        <h3>Customization</h3>
+        <p>Set widget options in your Organization's <code>settings</code> JSON field:</p>
+        <pre><code>{
+  "widget": {
+    "primary_color": "#c0392b",
+    "header_gradient": ["#c0392b", "#e74c3c"],
+    "welcome_message": "Hi 👋 How can I help you today?",
+    "placeholder": "Ask me anything…",
+    "branding_text": "Powered by PolicyBot",
+    "quick_actions": ["Check out pricing", "Talk to support"]
+  }
+}</code></pre>
+    </div>
+
+    <div class="step">
+        <h3>Attributes</h3>
+        <ul>
+            <li><code>data-client-id</code> — <strong>Required.</strong> Your organization's public client ID (from admin panel).</li>
+            <li><code>data-position</code> — <code>bottom-right</code> (default) or <code>bottom-left</code>.</li>
+            <li><code>data-theme</code> — <code>light</code> (default). Reserved for future dark mode.</li>
+        </ul>
+    </div>
+
+    <!-- The actual widget — just one line! -->
+    {% load static %}
+    <script
+        src="{% static 'widget/chat-widget.js' %}"
+        data-client-id='cl_2BcUNA7Pf79t6EZC8z5LoutxVLdkQkUK'
+        data-position="bottom-right">
+    </script>
 </body>
 </html>

@@ -26,6 +26,7 @@ class APIKeyAuthMiddleware:
         "/api/schema/",
         "/health/",
         "/api/v1/chat/health/",
+        "/widget/",
     )
 
     def __init__(self, get_response):

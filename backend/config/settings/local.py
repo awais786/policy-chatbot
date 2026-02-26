@@ -92,13 +92,16 @@ os.makedirs(str(MEDIA_ROOT), exist_ok=True)
 # Celery Configuration for Local Development
 # ---------------------------------------------------------------------------
 
-# For local development, run tasks synchronously (no Redis required)
-CELERY_TASK_ALWAYS_EAGER = True
-CELERY_TASK_EAGER_PROPAGATES = True
+# Check if we should use Redis (Docker) or synchronous mode (local)
+CELERY_TASK_ALWAYS_EAGER = os.environ.get('CELERY_TASK_ALWAYS_EAGER', 'True').lower() in ('1', 'true', 'yes', 'on')
 
-# Or if you want async behavior locally, use Redis:
-# CELERY_BROKER_URL = 'redis://localhost:6379/0'
-# CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+if CELERY_TASK_ALWAYS_EAGER:
+    # For local development, run tasks synchronously (no Redis required)
+    CELERY_TASK_EAGER_PROPAGATES = True
+else:
+    # For Docker/production, use Redis for async tasks
+    CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+    CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
 
 # ---------------------------------------------------------------------------
 # Embedding Configuration for Local Development

@@ -1,0 +1,22 @@
+<!--
+  PolicyBot Chat Widget — Embed Snippet
+
+  Copy this script tag into your website's HTML, just before </body>.
+  Replace YOUR_CLIENT_ID with the client ID from your organization's
+  admin panel (it starts with "cl_").
+  Replace YOUR_SERVER with your PolicyBot server URL.
+
+  Security: The client_id is a PUBLIC identifier — safe to embed.
+  It is NOT the secret api_key.  The widget uses it once during init
+  to get a short-lived session token.  All chat requests use only
+  the token.
+-->
+<script
+  src="https://YOUR_SERVER/static/widget/chat-widget.js"
+  data-client-id="YOUR_CLIENT_ID"
+  data-position="bottom-right"
+  data-theme="light">
+</script>
+
+
+

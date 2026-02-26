@@ -172,3 +172,4 @@ credentials.json
 *.xlsx
 # (Except sample files in examples/)
 !examples/**/*.pdf
+backend/staticfiles/
